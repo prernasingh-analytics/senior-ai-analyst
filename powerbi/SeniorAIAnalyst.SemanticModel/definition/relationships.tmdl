@@ -1,0 +1,11 @@
+relationship d85070b5-b190-563b-bdc8-cab6d5a2716b
+	fromColumn: fact_orders.purchase_date
+	toColumn: dim_date.date
+
+relationship 15f7d687-907f-56fd-9f8a-8371af528416
+	fromColumn: fact_orders.customer_state
+	toColumn: dim_state.state
+
+relationship 5ea79de3-b98e-5937-929c-af1b0b624691
+	fromColumn: fact_orders.seller_key
+	toColumn: dim_sellers.seller_key

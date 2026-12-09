@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senior AI Analyst</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23163a6b'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M19 19l7 7' stroke='%23f3c35b' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><circle cx="14" cy="14" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M19 19l7 7" stroke="#f3c35b" stroke-width="3.5" stroke-linecap="round"/></svg>
+      <div><b>Senior AI Analyst</b><span>Olist e-commerce · 99k orders</span></div></div>
+    <span id="mode" class="mode">Connecting…</span>
+    <h3>Ask it</h3>
+    <div id="examples" class="examples"></div>
+    <h3>Governed metrics</h3>
+    <ul id="metrics" class="metrics"></ul>
+    <p class="side-foot">Every number is checked against the query results. The agent can only read the warehouse, through 6 MCP tools.</p>
+  </aside>
+  <main class="main">
+    <div id="thread" class="thread">
+      <section id="welcome" class="welcome">
+        <h1>Ask why a business metric moved.</h1>
+        <p>The analyst investigates the warehouse through MCP: it checks the trend, splits the change into mix and rate,
+          follows the delivery journey, and answers with charts, tables and the SQL behind every number.</p>
+      </section>
+    </div>
+    <form id="ask" class="ask">
+      <textarea id="q" rows="1" placeholder="e.g. Why did late deliveries spike in March 2018?" aria-label="Your question" maxlength="1000"></textarea>
+      <button id="send" type="submit" aria-label="Ask">Ask</button>
+    </form>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="/static/render.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

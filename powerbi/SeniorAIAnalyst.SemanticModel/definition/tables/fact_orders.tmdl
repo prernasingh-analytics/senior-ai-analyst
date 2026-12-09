@@ -1,0 +1,286 @@
+table fact_orders
+	lineageTag: 651f31d5-30b6-50c4-9ef9-931f2d08e881
+
+	measure 'Late Rate' = CALCULATE ( AVERAGE ( fact_orders[is_late] ), fact_orders[is_delivered] = 1 )
+		formatString: 0.0%
+		displayFolder: Governed metrics
+		lineageTag: 9978e13c-f657-51e9-a714-e153d7d3052c
+
+	measure Orders = COUNTROWS ( fact_orders )
+		formatString: #,0
+		displayFolder: Governed metrics
+		lineageTag: 42b62b19-36f0-53ac-b596-2fdfa5add6ae
+
+	measure 'Delivered Orders' = CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_delivered] = 1 )
+		formatString: #,0
+		displayFolder: Governed metrics
+		lineageTag: e250655c-c78d-53f4-9596-2f956180c337
+
+	measure GMV = CALCULATE ( SUM ( fact_orders[items_value] ), NOT fact_orders[order_status] IN { "canceled", "unavailable" } )
+		formatString: R$ #,0
+		displayFolder: Governed metrics
+		lineageTag: ac0c89f1-d3e5-5c99-a847-74f12a3eed97
+
+	measure 'Average Order Value' = CALCULATE ( AVERAGE ( fact_orders[payment_value] ), NOT fact_orders[order_status] IN { "canceled", "unavailable" } )
+		formatString: R$ #,0.00
+		displayFolder: Governed metrics
+		lineageTag: e43bfab7-625a-5626-b5ea-fb4b3f67d523
+
+	measure 'Avg Review' = AVERAGE ( fact_orders[review_score] )
+		formatString: 0.00
+		displayFolder: Governed metrics
+		lineageTag: f4050a5a-bedf-50e1-bdc6-12823cd24950
+
+	measure 'Low Review Rate' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[review_score] IN { 1, 2 } ),
+			    CALCULATE ( COUNTROWS ( fact_orders ), NOT ISBLANK ( fact_orders[review_score] ) )
+			)
+		formatString: 0.0%
+		displayFolder: Governed metrics
+		lineageTag: 942df4d3-7db2-5659-84b1-a963a2c0e8dc
+
+	measure 'Delivery Days' = CALCULATE ( AVERAGE ( fact_orders[delivery_days] ), fact_orders[is_delivered] = 1 )
+		formatString: 0.0
+		displayFolder: Governed metrics
+		lineageTag: 02bde3c3-902d-5f3d-a1af-cb36cfc5ccf1
+
+	measure 'Promise Days' = CALCULATE ( AVERAGE ( fact_orders[promise_days] ), fact_orders[is_delivered] = 1 )
+		formatString: 0.0
+		displayFolder: Governed metrics
+		lineageTag: 96fcb6eb-b50b-5ba9-9d2f-bb9a0e641c2f
+
+	measure 'Seller Handover Days' = CALCULATE ( AVERAGE ( fact_orders[seller_handover_days] ), fact_orders[is_delivered] = 1 )
+		formatString: 0.0
+		displayFolder: Governed metrics
+		lineageTag: 932da0b7-615d-540f-b3b6-01b408a1cff3
+
+	measure 'Carrier Days' = CALCULATE ( AVERAGE ( fact_orders[carrier_days] ), fact_orders[is_delivered] = 1 )
+		formatString: 0.0
+		displayFolder: Governed metrics
+		lineageTag: 6996832b-d737-598a-98e6-1f943fe16e0f
+
+	measure 'Repeat Rate' = CALCULATE ( AVERAGE ( fact_orders[customer_returned] ), fact_orders[is_first_order] = 1 )
+		formatString: 0.0%
+		displayFolder: Governed metrics
+		lineageTag: 88f28f40-1b11-5659-92e3-d200dbdd9347
+
+	measure 'Cancel Rate' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[order_status] IN { "canceled", "unavailable" } ),
+			    COUNTROWS ( fact_orders )
+			)
+		formatString: 0.0%
+		displayFolder: Governed metrics
+		lineageTag: 70478e52-b86b-5955-8e2f-35cfca6271f8
+
+	measure 'Freight Share' =
+			CALCULATE (
+			    DIVIDE ( SUM ( fact_orders[freight_value] ), SUM ( fact_orders[items_value] ) ),
+			    fact_orders[is_delivered] = 1,
+			    fact_orders[items_value] > 0
+			)
+		formatString: 0.0%
+		displayFolder: Governed metrics
+		lineageTag: 5df161de-0b58-54af-97ba-22c8a0b61e89
+
+	measure 'Late Rate Prev Month' = CALCULATE ( [Late Rate], DATEADD ( dim_date[date], -1, MONTH ) )
+		formatString: 0.0%
+		displayFolder: Analysis
+		lineageTag: 18f26efa-1217-5f4b-9fca-c191acd89e5b
+
+	measure 'Late Rate MoM (pp)' = ( [Late Rate] - [Late Rate Prev Month] ) * 100
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Analysis
+		lineageTag: ad63eb60-253e-5049-8701-170e300a5450
+
+	measure 'Buffer Days' = [Promise Days] - [Delivery Days]
+		formatString: 0.0
+		displayFolder: Analysis
+		lineageTag: 4e961cd8-ca9f-5b2d-82b1-4db5ddf5bdd7
+
+	measure 'Late Orders' = CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_late] = 1 )
+		formatString: #,0
+		displayFolder: Analysis
+		lineageTag: 28f5515b-1204-5aaf-a903-d09ef9fbb849
+
+	measure Customers = DISTINCTCOUNT ( fact_orders[customer_key] )
+		formatString: #,0
+		displayFolder: Analysis
+		lineageTag: 5f745c49-9381-5c16-b3bd-978c0009124a
+
+	column order_key
+		dataType: int64
+		formatString: #,0
+		lineageTag: e3d2df67-fa3e-580e-aa7f-3c3d990b73bb
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column customer_key
+		dataType: int64
+		formatString: #,0
+		lineageTag: b1a98d30-541e-57fa-be77-d64981549106
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_state
+		dataType: string
+		lineageTag: c37d2c1d-f8d7-5fa0-aa5f-66dbea4a4229
+		summarizeBy: none
+		sourceColumn: customer_state
+
+	column order_status
+		dataType: string
+		lineageTag: c68558a0-db50-5739-bc75-addada61150b
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column purchase_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ac6b0555-075b-5332-82b9-ab80fb509df8
+		summarizeBy: none
+		sourceColumn: purchase_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column is_delivered
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5456113e-bbe6-5434-8d7d-0d607517476d
+		summarizeBy: none
+		sourceColumn: is_delivered
+
+	column is_late
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1c6b1ebf-49ee-5607-bf67-fd24a1f444db
+		summarizeBy: none
+		sourceColumn: is_late
+
+	column days_late
+		dataType: int64
+		formatString: #,0
+		lineageTag: 88122e29-5cf8-5b62-b40e-f8fd80c92068
+		summarizeBy: none
+		sourceColumn: days_late
+
+	column delivery_days
+		dataType: double
+		lineageTag: 0792ce63-7089-574d-9a8b-6bf4d1b1ea56
+		summarizeBy: none
+		sourceColumn: delivery_days
+
+	column promise_days
+		dataType: double
+		lineageTag: e3a225f1-6b3f-5543-9751-00b78a5b73f7
+		summarizeBy: none
+		sourceColumn: promise_days
+
+	column seller_handover_days
+		dataType: double
+		lineageTag: 3a742982-9a03-5a95-8034-4a14e83c2db5
+		summarizeBy: none
+		sourceColumn: seller_handover_days
+
+	column carrier_days
+		dataType: double
+		lineageTag: f15bd75a-5895-545e-98aa-7881a101f53a
+		summarizeBy: none
+		sourceColumn: carrier_days
+
+	column items_value
+		dataType: double
+		lineageTag: 0179cf4c-7b17-5726-ab42-61fb53480641
+		summarizeBy: sum
+		sourceColumn: items_value
+
+	column freight_value
+		dataType: double
+		lineageTag: 754ce2df-58ac-56e9-bcef-7b7ddbd4cc06
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+	column payment_value
+		dataType: double
+		lineageTag: f8e19256-d9b5-5d7a-a238-3d1d038781af
+		summarizeBy: sum
+		sourceColumn: payment_value
+
+	column payment_type
+		dataType: string
+		lineageTag: 9eb4d62c-7539-54dd-bca9-c1745ae8a19e
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	column review_score
+		dataType: int64
+		formatString: #,0
+		lineageTag: d104e619-7878-570f-8da9-2ee7a2833921
+		summarizeBy: none
+		sourceColumn: review_score
+
+	column is_first_order
+		dataType: int64
+		formatString: #,0
+		lineageTag: 32ca61bd-d278-51ef-b9ac-d817abc8bd4d
+		summarizeBy: none
+		sourceColumn: is_first_order
+
+	column customer_returned
+		dataType: int64
+		formatString: #,0
+		lineageTag: 35a04681-55ee-5f5a-b67d-af45239595ab
+		summarizeBy: none
+		sourceColumn: customer_returned
+
+	column main_category
+		dataType: string
+		lineageTag: e7d72718-4902-54e3-bc33-af4e35881c9d
+		summarizeBy: none
+		sourceColumn: main_category
+
+	column seller_key
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0b3f3c77-3b04-5853-b465-8d2f9e72579c
+		summarizeBy: none
+		sourceColumn: seller_key
+
+	column distance_km
+		dataType: double
+		lineageTag: ef460112-67d5-5406-8173-af32d5119406
+		summarizeBy: none
+		sourceColumn: distance_km
+
+	column delivery_outcome
+		dataType: string
+		lineageTag: 5d1e930f-3ed3-5524-a6dd-d3e1a8055219
+		summarizeBy: none
+		sourceColumn: delivery_outcome
+
+	column delivery_bucket
+		dataType: string
+		lineageTag: 2245842a-e87a-53fb-b1cd-0a4977836143
+		summarizeBy: none
+		sourceColumn: delivery_bucket
+		sortByColumn: bucket_order
+
+	column bucket_order
+		dataType: int64
+		formatString: #,0
+		lineageTag: 9690ca2f-3ff1-5744-bca0-cd3192f4f096
+		summarizeBy: none
+		sourceColumn: bucket_order
+
+	partition fact_orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_orders.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"order_key", Int64.Type}, {"customer_key", Int64.Type}, {"customer_state", type text}, {"order_status", type text}, {"purchase_date", type date}, {"is_delivered", Int64.Type}, {"is_late", Int64.Type}, {"days_late", Int64.Type}, {"delivery_days", type number}, {"promise_days", type number}, {"seller_handover_days", type number}, {"carrier_days", type number}, {"items_value", type number}, {"freight_value", type number}, {"payment_value", type number}, {"payment_type", type text}, {"review_score", Int64.Type}, {"is_first_order", Int64.Type}, {"customer_returned", Int64.Type}, {"main_category", type text}, {"seller_key", Int64.Type}, {"distance_km", type number}, {"delivery_outcome", type text}, {"delivery_bucket", type text}, {"bucket_order", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

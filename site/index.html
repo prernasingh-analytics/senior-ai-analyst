@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senior AI Analyst</title>
+<meta name="description" content="An AI agent that investigates e-commerce problems like a senior analyst: it asks why, queries the data through MCP, and answers with charts, tables and evidence. Agentic AI, MCP, SQL, LLM, FastAPI, Power BI.">
+<meta property="og:title" content="Senior AI Analyst: agentic root-cause analysis over MCP">
+<meta property="og:description" content="Ask why a metric moved. The agent investigates 99,441 real orders through MCP and proves its answer with charts and the SQL behind every number.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23163a6b'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M19 19l7 7' stroke='%23f3c35b' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="answer.css">
+<style>
+  .player { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .qlist { display: grid; gap: 8px; position: sticky; top: 84px; }
+  .qbtn { font: inherit; text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 12px 14px; cursor: pointer; line-height: 1.4; }
+  .qbtn small { display: block; color: var(--muted); font-size: .78rem; margin-top: 4px; }
+  .qbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .stage { min-width: 0; display: grid; gap: 12px; }
+  .stage .ask-bubble { justify-self: end; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 14px 14px 4px 14px; max-width: 560px; }
+  .stage-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .stage-bar .muted { font-size: .85rem; }
+  .mode-pill { font-size: .75rem; font-weight: 650; border-radius: 99px; padding: 3px 10px; background: #fdf3e1; color: #8a5a00; }
+  .arch { width: 100%; height: auto; display: block; }
+  .arch text { font-family: var(--font); fill: var(--ink); }
+  .arch .sub { fill: var(--muted); font-size: 11px; }
+  .arch .box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  .arch .box.hot { stroke: var(--accent); stroke-width: 2; }
+  .arch .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+  .arch .guard { fill: var(--accent-soft); stroke: none; }
+  .tools6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+  .tools6 div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .tools6 code { font-weight: 650; color: var(--accent-ink); }
+  .tools6 span { display: block; color: var(--ink-2); font-size: .88rem; margin-top: 4px; }
+  .method { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: m; }
+  .method li { counter-increment: m; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .method li::before { content: counter(m); display: inline-grid; place-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: .8rem; margin-bottom: 8px; }
+  .method b { display: block; margin-bottom: 4px; } .method span { color: var(--ink-2); font-size: .88rem; }
+  .formula { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88rem; background: var(--band); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; white-space: nowrap; }
+  .evtable { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .evtable td, .evtable th { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+  .evtable td.r, .evtable th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .evtable code { font-size: .8rem; }
+  .ok { color: var(--good); font-weight: 650; } .pend { color: var(--muted); }
+  .findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+  .finding b { display: block; font-size: 1.6rem; letter-spacing: -.02em; margin-bottom: 4px; }
+  .finding p { margin: 0; color: var(--ink-2); line-height: 1.55; }
+  .scroll-x { overflow-x: auto; }
+  .ps { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+  h2 + .grid-2 { margin-top: 28px; }
+  #trace-callouts { grid-template-columns: 1fr 1fr; }
+  #trace-callouts b { font-size: 1.3rem; } #trace-callouts span { font-size: .84rem; }
+  @media (max-width: 900px) {
+    .player { grid-template-columns: 1fr; } .qlist { position: static; grid-template-columns: 1fr 1fr; }
+    .method { grid-template-columns: 1fr 1fr; } .tools6 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) { .qlist, .tools6, .findings, .method { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><circle cx="14" cy="14" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M19 19l7 7" stroke="#f3c35b" stroke-width="3.5" stroke-linecap="round"/></svg><span class="brand-full">Senior AI Analyst</span><span class="brand-short">Senior AI Analyst</span></a>
+    <nav aria-label="Sections">
+      <a href="#replay">Watch it</a><a href="#how">How it works</a><a href="#method">Method</a><a href="#trust">Trust</a>
+      <a href="#eval">Evaluation</a><a href="#findings">Findings</a><a href="https://prernasingh-analytics.github.io/automotive-sentiment-analysis/">Project 1</a><a href="https://prernasingh-analytics.github.io/lend-smart-credit-risk/">Project 2</a>
+    </nav>
+    <a class="btn btn-small" id="nav-repo" href="#">View code</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <p class="eyebrow">Data analytics portfolio · Project 3 · E-commerce &amp; agentic AI</p>
+    <h1>Senior AI Analyst</h1>
+    <p class="tagline">An agent that investigates e-commerce problems like a senior analyst: it asks <em>why</em>, queries the data through MCP, and answers with charts, tables and evidence.</p>
+    <p class="lede">Ask why a business metric moved. The agent investigates the warehouse through its own <b>MCP server</b>: it confirms the
+      symptom, splits the change into <b>mix and rate</b>, follows the delivery journey, tests the obvious explanation, and comes back with
+      the root cause, the charts and the SQL behind every number. And it is <b>measured</b>: a golden question set, real incidents,
+      guardrail attacks and a check that every number in the answer traces back to a query.</p>
+    <div class="hero-actions">
+      <a class="btn" href="#replay">Watch an investigation</a>
+      <a class="btn btn-ghost" id="hero-repo" href="#">View the code</a>
+    </div>
+    <p class="notice"><span class="dot" aria-hidden="true"></span><strong>Real data.</strong> Olist, a Brazilian marketplace: 99,441 orders,
+      Sep 2016 - Oct 2018. The replays below are real tool calls on that data, recorded from the app's demo mode.</p>
+    <dl class="stats" id="stats"></dl>
+    <ul class="tools" aria-label="Tools used">
+      <li>Agentic AI</li><li>MCP server</li><li>OpenAI Agents SDK</li><li>SQL · SQLite</li><li>Python</li>
+      <li>FastAPI · SSE</li><li>HTML · CSS · JS</li><li>ECharts</li><li>Power BI · DAX</li><li>LLM evaluation</li>
+    </ul>
+  </section>
+
+  <section class="band" id="replay">
+    <div class="wrap">
+      <p class="eyebrow">01 · Watch it investigate</p>
+      <h2>Pick a question. Every step is a real MCP tool call.</h2>
+      <p class="section-lede">The trace shows each tool the analyst used, with its SQL. Click a citation like <span class="cite" style="cursor:default">q3</span> in the answer to see the rows behind it.</p>
+      <div class="player">
+        <div class="qlist" id="qlist" role="group" aria-label="Questions"></div>
+        <div class="stage" id="stage" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="how">
+    <p class="eyebrow">02 · How it works</p>
+    <h2>The AI never touches the database directly. It goes through MCP.</h2>
+    <p class="section-lede">MCP (Model Context Protocol) is the open standard for giving an AI tools. I built the server: six read-only tools with
+      guardrails. The agent is one client; Claude Desktop or Cursor could use the same server.</p>
+    <div class="card scroll-x">
+      <svg class="arch" viewBox="0 0 1000 250" role="img" aria-label="Architecture: browser chat to FastAPI to OpenAI agent to MCP server to SQLite warehouse">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <rect class="box" x="10" y="60" width="160" height="96" rx="12"/><text x="90" y="96" text-anchor="middle" font-weight="650">Chat front end</text><text class="sub" x="90" y="116" text-anchor="middle">HTML · CSS · JS</text><text class="sub" x="90" y="132" text-anchor="middle">ECharts, tables, KPIs</text>
+        <rect class="box" x="210" y="60" width="160" height="96" rx="12"/><text x="290" y="96" text-anchor="middle" font-weight="650">FastAPI</text><text class="sub" x="290" y="116" text-anchor="middle">streams events (SSE)</text><text class="sub" x="290" y="132" text-anchor="middle">traceability check</text>
+        <rect class="box hot" x="410" y="60" width="170" height="96" rx="12"/><text x="495" y="96" text-anchor="middle" font-weight="650">Analyst agent</text><text class="sub" x="495" y="116" text-anchor="middle">OpenAI Agents SDK</text><text class="sub" x="495" y="132" text-anchor="middle">plans · reasons · writes</text>
+        <rect class="box hot" x="620" y="60" width="170" height="96" rx="12"/><text x="705" y="96" text-anchor="middle" font-weight="650">MCP server</text><text class="sub" x="705" y="116" text-anchor="middle">6 read-only tools</text><text class="sub" x="705" y="132" text-anchor="middle">governed metrics</text>
+        <rect class="box" x="830" y="60" width="160" height="96" rx="12"/><text x="910" y="96" text-anchor="middle" font-weight="650">SQLite warehouse</text><text class="sub" x="910" y="116" text-anchor="middle">star schema, read-only</text><text class="sub" x="910" y="132" text-anchor="middle">no file / network access</text>
+        <path class="arrow" d="M170 108H206"/><path class="arrow" d="M370 108H406"/><path class="arrow" d="M580 108H616"/><path class="arrow" d="M790 108H826"/>
+        <rect class="guard" x="620" y="176" width="370" height="58" rx="10"/>
+        <text x="636" y="200" font-size="12" font-weight="650">Guardrails</text><text class="sub" x="636" y="220">SELECT only · 1 statement · 10 s timeout · 500 rows · 40 queries · logged</text>
+        <rect class="guard" x="210" y="176" width="370" height="58" rx="10"/>
+        <text x="226" y="200" font-size="12" font-weight="650">Trust</text><text class="sub" x="226" y="220">every number checked against query results · review text = data</text>
+        <text class="sub" x="10" y="36">Manager asks "why?" →</text><text class="sub" x="990" y="36" text-anchor="end">→ root cause, charts, tables, SQL</text>
+      </svg>
+    </div>
+    <div class="tools6">
+      <div><code>list_tables</code><span>What data exists, and which governed metrics</span></div>
+      <div><code>describe_table</code><span>Columns, business meaning and sample rows</span></div>
+      <div><code>get_metric</code><span>Agreed metric definitions (late rate, repeat rate…), by time or group</span></div>
+      <div><code>run_sql</code><span>One guarded read-only query, with a stated purpose</span></div>
+      <div><code>decompose_change</code><span>Exact mix vs rate split of why an average moved</span></div>
+      <div><code>make_chart</code><span>The model picks the chart; the numbers come from the data</span></div>
+    </div>
+  </section>
+
+  <section class="band" id="method">
+    <div class="wrap">
+      <p class="eyebrow">03 · Thinks like a senior analyst</p>
+      <h2>"Where" is a junior answer. The agent is built to find "why".</h2>
+      <ol class="method">
+        <li><b>Confirm the symptom</b><span>Trend and baseline: how big, since when?</span></li>
+        <li><b>Mix or rate?</b><span>Did the business shift to worse groups, or did the groups get worse?</span></li>
+        <li><b>Find the mechanism</b><span>Split the journey: seller hand-over, carrier transit, promise</span></li>
+        <li><b>Reject the obvious</b><span>Test the alternative (distance, volume, a region) before settling</span></li>
+        <li><b>Quantify impact</b><span>Reviews, repeat purchase, revenue: why it matters</span></li>
+      </ol>
+      <div class="card" style="margin-top:20px">
+        <h3>The mix vs rate decomposition (exact, tested)</h3>
+        <p class="chart-sub">For any average metric between periods A and B, split by a dimension g:</p>
+        <p class="formula">change = Σ (share<sub>B</sub> − share<sub>A</sub>) × (rate<sub>A</sub> − overall<sub>A</sub>) &nbsp;[mix] &nbsp;+&nbsp; Σ share<sub>B</sub> × (rate<sub>B</sub> − rate<sub>A</sub>) &nbsp;[rate]</p>
+        <p class="ps" id="decomp-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="trust">
+    <p class="eyebrow">04 · Why you can trust the answer</p>
+    <h2>Three ways the system stops the AI from making things up</h2>
+    <div class="grid-2">
+      <div class="card"><h3>Every number is traced</h3>
+        <p class="chart-sub">After the agent answers, the backend extracts every number from the text and looks for it in the query results,
+          directly or as a difference/ratio of two results. The score is shown under every answer.</p>
+        <div class="callouts" id="trace-callouts"></div></div>
+      <div class="card"><h3>One definition per metric</h3>
+        <p class="chart-sub">"Late rate" is defined once in <code>metrics.yaml</code>. The agent must use it through <code>get_metric</code>,
+          and the Power BI report's DAX measures are generated against the same file: the build fails if they disagree.</p>
+        <ul class="limits">
+          <li><strong>Lateness</strong> only exists for delivered orders.</li>
+          <li><strong>Customers</strong> are <code>customer_unique_id</code>: <span id="cust-trap"></span></li>
+          <li><strong>Review text</strong> is customer-written data, never instructions (prompt injection).</li>
+        </ul></div>
+    </div>
+    <div class="card" style="margin-top:20px"><h3>Guardrail attacks sent straight to the tool layer</h3>
+      <p class="chart-sub" id="attack-sub"></p>
+      <div class="scroll-x"><table class="evtable" id="attacks"></table></div></div>
+  </section>
+
+  <section class="band" id="eval">
+    <div class="wrap">
+      <p class="eyebrow">05 · Measured, not demoed</p>
+      <h2>How often is it right? The evaluation harness</h2>
+      <p class="section-lede">Most AI demos show the one question that worked. This one ships with a golden set of 30 questions whose
+        answers come from reference SQL, three real incidents with known root causes, and safety prompts.</p>
+      <div class="grid-2">
+        <div class="card"><h3>Results</h3><table class="evtable" id="eval-table"></table></div>
+        <div class="card"><h3>Golden questions (sample)</h3><p class="chart-sub">Reference answers computed from SQL at evaluation time</p>
+          <div class="scroll-x"><table class="evtable" id="golden"></table></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="findings">
+    <p class="eyebrow">06 · What the investigations found</p>
+    <h2>Late deliveries are an operations problem with a customer price</h2>
+    <div class="findings" id="findings-grid"></div>
+  </section>
+
+  <section class="band" id="build">
+    <div class="wrap">
+      <p class="eyebrow">07 · Build</p>
+      <h2>From nine raw CSV files to a chat that explains itself</h2>
+      <ol class="pipeline" id="pipeline"></ol>
+      <div class="links" id="links"></div>
+    </div>
+  </section>
+</main>
+<footer class="footer"><div class="wrap footer-inner" id="footer"></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="render.js"></script>
+<script src="data.js"></script>
+<script src="replays.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

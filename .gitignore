@@ -1,0 +1,8 @@
+# Raw Olist data is downloaded by scripts/download_data.py (126 MB, not stored in git)
+data/raw/
+data/*.db
+.env
+__pycache__/
+.pytest_cache/
+logs/
+powerbi_data/

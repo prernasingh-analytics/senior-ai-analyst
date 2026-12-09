@@ -1,0 +1,153 @@
+# Governed metrics: one agreed definition per business number.
+# The agent must use get_metric for these instead of writing its own formula, so "late rate" means the same thing
+# in every answer, in the Power BI report and in the evaluation.
+#
+#   value  expression averaged (agg: avg) or summed (agg: sum) per row of `table`
+#   where  rows the metric is defined on (e.g. lateness only exists for delivered orders)
+#   unit   pct (0-1, shown as %), days, hours, score, brl, count
+#   decomposable  true when the metric is an average, so a change can be split into mix and rate effects
+
+late_rate:
+  label: Late delivery rate
+  description: Share of delivered orders that arrived after the date promised at checkout.
+  table: fact_orders
+  value: is_late
+  agg: avg
+  where: is_delivered = 1
+  unit: pct
+  decomposable: true
+  higher_is_better: false
+
+orders:
+  label: Orders
+  description: Number of orders placed (all statuses).
+  table: fact_orders
+  value: "1"
+  agg: sum
+  where: "1 = 1"
+  unit: count
+
+delivered_orders:
+  label: Delivered orders
+  description: Orders delivered with a recorded delivery date.
+  table: fact_orders
+  value: "1"
+  agg: sum
+  where: is_delivered = 1
+  unit: count
+
+gmv:
+  label: GMV (item value)
+  description: Sum of item prices, excluding freight, of orders not canceled or unavailable.
+  table: fact_orders
+  value: items_value
+  agg: sum
+  where: order_status NOT IN ('canceled', 'unavailable')
+  unit: brl
+
+aov:
+  label: Average order value
+  description: Average amount paid per order, orders not canceled or unavailable.
+  table: fact_orders
+  value: payment_value
+  agg: avg
+  where: order_status NOT IN ('canceled', 'unavailable') AND payment_value IS NOT NULL
+  unit: brl
+  decomposable: true
+
+avg_review:
+  label: Average review score
+  description: Mean review score (1-5) of reviewed orders.
+  table: fact_orders
+  value: review_score
+  agg: avg
+  where: review_score IS NOT NULL
+  unit: score
+  decomposable: true
+  higher_is_better: true
+
+low_review_rate:
+  label: Low review rate
+  description: Share of reviewed orders scored 1 or 2.
+  table: fact_orders
+  value: "CASE WHEN review_score <= 2 THEN 1 ELSE 0 END"
+  agg: avg
+  where: review_score IS NOT NULL
+  unit: pct
+  decomposable: true
+  higher_is_better: false
+
+delivery_days:
+  label: Average delivery time
+  description: Days from purchase to delivery, delivered orders.
+  table: fact_orders
+  value: delivery_days
+  agg: avg
+  where: is_delivered = 1
+  unit: days
+  decomposable: true
+  higher_is_better: false
+
+promise_days:
+  label: Promised delivery time
+  description: Days from purchase to the delivery date promised at checkout, delivered orders.
+  table: fact_orders
+  value: promise_days
+  agg: avg
+  where: is_delivered = 1
+  unit: days
+  decomposable: true
+
+seller_handover_days:
+  label: Seller hand-over time
+  description: Days from payment approval to the seller handing the parcel to the carrier (the seller's part of the journey).
+  table: fact_orders
+  value: seller_handover_days
+  agg: avg
+  where: is_delivered = 1 AND seller_handover_days IS NOT NULL
+  unit: days
+  decomposable: true
+  higher_is_better: false
+
+carrier_days:
+  label: Carrier transit time
+  description: Days from carrier hand-over to delivery (the carrier's part of the journey).
+  table: fact_orders
+  value: carrier_days
+  agg: avg
+  where: is_delivered = 1 AND carrier_days IS NOT NULL
+  unit: days
+  decomposable: true
+  higher_is_better: false
+
+repeat_rate:
+  label: Repeat purchase rate
+  description: Share of customers' first orders that were followed by another order (customer_unique_id, not customer_id).
+  table: fact_orders
+  value: customer_returned
+  agg: avg
+  where: is_first_order = 1
+  unit: pct
+  decomposable: true
+  higher_is_better: true
+
+cancel_rate:
+  label: Cancellation rate
+  description: Share of orders canceled or unavailable.
+  table: fact_orders
+  value: "CASE WHEN order_status IN ('canceled', 'unavailable') THEN 1 ELSE 0 END"
+  agg: avg
+  where: "1 = 1"
+  unit: pct
+  decomposable: true
+  higher_is_better: false
+
+freight_share:
+  label: Freight share of order value
+  description: Freight charged as a share of item value (sum of freight / sum of items), delivered orders.
+  table: fact_orders
+  value: freight_value
+  denominator: items_value
+  agg: ratio
+  where: is_delivered = 1 AND items_value > 0
+  unit: pct

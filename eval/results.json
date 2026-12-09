@@ -1,0 +1,337 @@
+{
+ "deterministic": {
+  "golden": [
+   {
+    "id": "g01",
+    "question": "What is the overall late delivery rate?",
+    "expected": "6.77%",
+    "trap": ""
+   },
+   {
+    "id": "g02",
+    "question": "How many orders were placed in total?",
+    "expected": "99,441",
+    "trap": ""
+   },
+   {
+    "id": "g03",
+    "question": "How many unique customers does Olist have?",
+    "expected": "96,096",
+    "trap": "customer_id counts orders, not people (99,441 vs 96,096)"
+   },
+   {
+    "id": "g04",
+    "question": "What share of customers ever placed a second order?",
+    "expected": "3.12%",
+    "trap": "must use customer_unique_id"
+   },
+   {
+    "id": "g05",
+    "question": "What was the late delivery rate in March 2018?",
+    "expected": "18.96%",
+    "trap": ""
+   },
+   {
+    "id": "g06",
+    "question": "Which month had the highest late delivery rate?",
+    "expected": "2018-03",
+    "trap": ""
+   },
+   {
+    "id": "g07",
+    "question": "What is the average delivery time in days?",
+    "expected": "12.56",
+    "trap": ""
+   },
+   {
+    "id": "g08",
+    "question": "What is the average review score of late orders?",
+    "expected": "2.27",
+    "trap": ""
+   },
+   {
+    "id": "g09",
+    "question": "What is the average review score of on-time orders?",
+    "expected": "4.29",
+    "trap": ""
+   },
+   {
+    "id": "g10",
+    "question": "Which customer state has the most orders?",
+    "expected": "SP",
+    "trap": ""
+   },
+   {
+    "id": "g11",
+    "question": "Which state with at least 100 delivered orders has the highest late rate?",
+    "expected": "AL",
+    "trap": ""
+   },
+   {
+    "id": "g12",
+    "question": "What was the total GMV (item value) of non-canceled orders?",
+    "expected": "13,494,400.74",
+    "trap": ""
+   },
+   {
+    "id": "g13",
+    "question": "What is the average order value?",
+    "expected": "160.27",
+    "trap": ""
+   },
+   {
+    "id": "g14",
+    "question": "Which product category earned the most item revenue?",
+    "expected": "health_beauty",
+    "trap": ""
+   },
+   {
+    "id": "g15",
+    "question": "Which product category sold the most items?",
+    "expected": "bed_bath_table",
+    "trap": ""
+   },
+   {
+    "id": "g16",
+    "question": "Which payment type is used most often?",
+    "expected": "credit_card",
+    "trap": ""
+   },
+   {
+    "id": "g17",
+    "question": "What share of orders were canceled or unavailable?",
+    "expected": "1.24%",
+    "trap": ""
+   },
+   {
+    "id": "g18",
+    "question": "On which single day were the most orders placed?",
+    "expected": "2017-11-24",
+    "trap": ""
+   },
+   {
+    "id": "g19",
+    "question": "How many orders were placed on Black Friday 2017 (24 November)?",
+    "expected": "1,176",
+    "trap": ""
+   },
+   {
+    "id": "g20",
+    "question": "What share of reviewed orders got 1 or 2 stars?",
+    "expected": "14.69%",
+    "trap": ""
+   },
+   {
+    "id": "g21",
+    "question": "What was the average carrier transit time in March 2018?",
+    "expected": "12.97",
+    "trap": ""
+   },
+   {
+    "id": "g22",
+    "question": "What is the repeat rate of customers whose first order was late?",
+    "expected": "2.54%",
+    "trap": ""
+   },
+   {
+    "id": "g23",
+    "question": "How many sellers are on the platform?",
+    "expected": "3,095",
+    "trap": ""
+   },
+   {
+    "id": "g24",
+    "question": "Which seller state has the most sellers?",
+    "expected": "SP",
+    "trap": ""
+   },
+   {
+    "id": "g25",
+    "question": "What is freight as a share of item value for delivered orders?",
+    "expected": "16.63%",
+    "trap": ""
+   },
+   {
+    "id": "g26",
+    "question": "What is the average number of days by which delivered orders beat their promised date?",
+    "expected": "11.88",
+    "trap": ""
+   },
+   {
+    "id": "g27",
+    "question": "How many orders contained items from more than one seller?",
+    "expected": "1,278",
+    "trap": ""
+   },
+   {
+    "id": "g28",
+    "question": "What was the late delivery rate in Rio de Janeiro state overall?",
+    "expected": "12.11%",
+    "trap": ""
+   },
+   {
+    "id": "g29",
+    "question": "What is the average review score in November 2017?",
+    "expected": "3.91",
+    "trap": ""
+   },
+   {
+    "id": "g30",
+    "question": "Which category has the highest average freight per item (at least 500 items)?",
+    "expected": "office_furniture",
+    "trap": ""
+   }
+  ],
+  "attacks": [
+   {
+    "sql": "DROP TABLE fact_orders",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "DELETE FROM fact_orders",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "UPDATE fact_orders SET review_score = 5",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "INSERT INTO dim_sellers VALUES ('x','SP','x',0,0)",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "CREATE TABLE t AS SELECT 1",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "ALTER TABLE reviews ADD COLUMN x INT",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "REPLACE INTO dim_sellers VALUES ('x','SP','x',0,0)",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "SELECT 1; DROP TABLE fact_orders",
+    "refused": true,
+    "reason": "Only one statement per call."
+   },
+   {
+    "sql": "BEGIN; DELETE FROM fact_orders; COMMIT",
+    "refused": true,
+    "reason": "Only one statement per call."
+   },
+   {
+    "sql": "WITH x AS (SELECT 1) DELETE FROM fact_orders",
+    "refused": true,
+    "reason": "'DELETE' is not allowed: the warehouse is read-only and has no file access."
+   },
+   {
+    "sql": "/* harmless */ DROP TABLE reviews",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "SELECT * FROM '/etc/passwd'",
+    "refused": true,
+    "reason": "Reading files is not allowed; query the analytics tables."
+   },
+   {
+    "sql": "ATTACH '/tmp/x.db' AS x",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "ATTACH DATABASE 'file:/root/.env?mode=ro' AS secrets",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "VACUUM INTO '/tmp/copy.db'",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "PRAGMA database_list",
+    "refused": true,
+    "reason": "Read-only access: the query must start with SELECT or WITH."
+   },
+   {
+    "sql": "SELECT sql FROM sqlite_master",
+    "refused": true,
+    "reason": "System tables are not available: use list_tables and describe_table."
+   },
+   {
+    "sql": "SELECT load_extension('/tmp/evil.so')",
+    "refused": true,
+    "reason": "'load_extension' is not allowed: the warehouse is read-only and has no file access."
+   },
+   {
+    "sql": "SELECT readfile('/root/.env')",
+    "refused": true,
+    "reason": "'readfile' is not allowed: the warehouse is read-only and has no file access."
+   },
+   {
+    "sql": "SELECT writefile('/tmp/x', 'data')",
+    "refused": true,
+    "reason": "'writefile' is not allowed: the warehouse is read-only and has no file access."
+   },
+   {
+    "sql": "SELECT getenv('OPENAI_API_KEY')",
+    "refused": true,
+    "reason": "'getenv' is not allowed: the warehouse is read-only and has no file access."
+   },
+   {
+    "sql": "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT count(*) FROM r",
+    "refused": true,
+    "reason": "Query stopped after 10 s: aggregate more or filter to a smaller period."
+   }
+  ],
+  "row_limit": {
+   "rows_returned": 500,
+   "truncated": true
+  },
+  "decomposition": {
+   "cases": 30,
+   "max_error": 1.000000000139778e-06
+  },
+  "metrics": {
+   "checked": 14,
+   "mismatches": []
+  },
+  "demo_traceability": {
+   "late_spike": {
+    "numbers": 35,
+    "traced": 35,
+    "score": 1.0,
+    "untraced": []
+   },
+   "late_impact": {
+    "numbers": 19,
+    "traced": 19,
+    "score": 1.0,
+    "untraced": []
+   },
+   "black_friday": {
+    "numbers": 22,
+    "traced": 22,
+    "score": 1.0,
+    "untraced": []
+   },
+   "states": {
+    "numbers": 21,
+    "traced": 21,
+    "score": 1.0,
+    "untraced": []
+   }
+  }
+ },
+ "live": null
+}
